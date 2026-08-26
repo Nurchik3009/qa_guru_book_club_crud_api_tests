@@ -1,5 +1,5 @@
-HELP.md
 build/
+out/
 gradle/
 !**/src/main/**
 !**/src/test/**
@@ -15,3 +15,7 @@ gradle/
 
 ### Logs ###
 *.log
+
+# Allure results and reports
+allure-results/
+allure-report/
