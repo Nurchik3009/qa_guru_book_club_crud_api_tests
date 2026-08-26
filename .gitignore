@@ -15,7 +15,3 @@ gradle/
 
 ### Logs ###
 *.log
-
-# Allure results and reports
-allure-results/
-allure-report/
