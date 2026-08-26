@@ -2,15 +2,18 @@ package tests;
 
 import models.login.LoginBodyModel;
 import models.login.SuccessfulLoginResponseModel;
-import models.login.WrongCredentialsLoginResponseModel;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static specs.login.LoginSpec.loginResponse400Spec;
+import static specs.login.LoginSpec.wrongCredentialsLoginResponseSpec;
 import static tests.TestData.*;
 
 public class LoginTests extends TestBase {
 
     @Test
+    @DisplayName("Позитивный: Успешная авторизация (200 OK)")
     public void successfulLoginTest() {
         LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_PASSWORD);
 
@@ -24,16 +27,43 @@ public class LoginTests extends TestBase {
     }
 
     @Test
+    @DisplayName("Негативный: Авторизация с неверными учетными данными (401 Unauthorized)")
     public void wrongCredentialsLoginTest() {
         LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_WRONG_PASSWORD);
 
-        WrongCredentialsLoginResponseModel loginResponse = api.auth.loginWrongCredentials(loginData);
+        var response = api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec);
 
-        String expectedDetailError = LOGIN_WRONG_CREDENTIALS_ERROR;
-        String actualDetailError = loginResponse.detail();
-        assertThat(actualDetailError).isEqualTo(expectedDetailError);
+        assertThat(response.path("detail").toString()).isEqualTo(LOGIN_WRONG_CREDENTIALS_ERROR);
     }
 
-    // todo add more negative tests
+    @Test
+    @DisplayName("Негативный: Авторизация с неверным паролем (401 Unauthorized)")
+    public void loginWithInvalidPasswordTest() {
+        LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_WRONG_PASSWORD);
 
+        var response = api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec);
+
+        assertThat(response.path("detail").toString()).isEqualTo(LOGIN_WRONG_CREDENTIALS_ERROR);
+    }
+
+    @Test
+    @DisplayName("Негативный: Авторизация с несуществующим пользователем (401 Unauthorized)")
+    public void loginWithNonExistentUserTest() {
+        LoginBodyModel loginData = new LoginBodyModel(LOGIN_WRONG_USERNAME, LOGIN_PASSWORD);
+
+        var response = api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec);
+
+        assertThat(response.path("detail").toString()).isEqualTo(LOGIN_WRONG_CREDENTIALS_ERROR);
+    }
+
+    @Test
+    @DisplayName("Негативный: Авторизация с пустыми полями (400 Bad Request)")
+    public void loginWithEmptyCredentialsTest() {
+        LoginBodyModel loginData = new LoginBodyModel(EMPTY_STRING, EMPTY_STRING);
+
+        var response = api.auth.loginWithSpec(loginData, loginResponse400Spec);
+
+        assertThat(response.path("username[0]").toString()).isEqualTo(FIELD_REQUIRED_ERROR);
+        assertThat(response.path("password[0]").toString()).isEqualTo(FIELD_REQUIRED_ERROR);
+    }
 }

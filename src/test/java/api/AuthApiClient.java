@@ -1,6 +1,8 @@
 package api;
 
 import io.qameta.allure.Step;
+import io.restassured.response.Response;
+import io.restassured.specification.ResponseSpecification;
 import models.login.LoginBodyModel;
 import models.login.SuccessfulLoginResponseModel;
 import models.login.WrongCredentialsLoginResponseModel;
@@ -58,5 +60,39 @@ public class AuthApiClient {
                 .then()
                 .spec(successfulLogoutResponseSpec);
     }
-}
 
+    @Step("Отправка запроса logout с произвольной спецификацией")
+    public Response logoutWithSpec(LogoutBodyModel logoutBody, ResponseSpecification spec) {
+        return given(logoutRequestSpec)
+                .body(logoutBody)
+                .when()
+                .post("/auth/logout/")
+                .then()
+                .spec(spec)
+                .extract()
+                .response();
+    }
+
+    public Response loginWithSpec(LoginBodyModel loginBody, ResponseSpecification spec) {
+        return given(loginRequestSpec)
+                .body(loginBody)
+                .when()
+                .post("/auth/token/")
+                .then()
+                .spec(spec)
+                .extract()
+                .response();
+    }
+
+    @Step("Авторизация и получение access-токена")
+    public String loginAndGetAccessToken(LoginBodyModel loginBody) {
+        return given(loginRequestSpec)
+                .body(loginBody)
+                .when()
+                .post("/auth/token/")
+                .then()
+                .spec(successfulLoginResponseSpec)
+                .extract()
+                .path("access"); // Извлекаем именно access-токен
+    }
+}
