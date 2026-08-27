@@ -23,4 +23,38 @@ public class ClubsSpec {
             .expectBody("count", greaterThanOrEqualTo(0))
             .expectBody("results", notNullValue())
             .build();
+
+    public static ResponseSpecification successfulClubResponseSpec = new ResponseSpecBuilder()
+            .log(ALL)
+            .expectStatusCode(200)
+            .expectBody(matchesJsonSchemaInClasspath(
+                    "schemas/clubs/club_response_schema.json"))
+            .build();
+
+    public static ResponseSpecification createdClubResponseSpec = new ResponseSpecBuilder()
+            .log(ALL)
+            .expectStatusCode(201)
+            .expectBody(matchesJsonSchemaInClasspath(
+                    "schemas/clubs/club_response_schema.json"))
+            .build();
+
+    public static ResponseSpecification deletedClubResponseSpec = new ResponseSpecBuilder()
+            .log(ALL)
+            .expectStatusCode(204)
+            .build();
+
+    public static ResponseSpecification clubsResponse400Spec = new ResponseSpecBuilder()
+            .log(ALL)
+            .expectStatusCode(400)
+            .build();
+
+    public static ResponseSpecification clubsResponse401Spec = new ResponseSpecBuilder()
+            .log(ALL)
+            .expectStatusCode(401)
+            .build();
+
+    public static ResponseSpecification clubsResponse404Spec = new ResponseSpecBuilder()
+            .log(ALL)
+            .expectStatusCode(404)
+            .build();
 }

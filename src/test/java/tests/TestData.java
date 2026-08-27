@@ -28,4 +28,10 @@ public class TestData {
 
     public static final String LOGIN_WRONG_CREDENTIALS_ERROR = "Invalid username or password.";
     public static final String REGISTRATION_EXISTING_USER_ERROR = "A user with that username already exists.";
+
+    public static final String NOT_FOUND_ERROR = "No Club matches the given query.";
+    public static final String INVALID_URL_ERROR = "Enter a valid URL.";
+    public static final int NON_EXISTENT_CLUB_ID = 99999999;
+    public static final String INVALID_TELEGRAM_LINK = "not-a-url";
+    public static final String UPDATED_CLUB_DESCRIPTION = "Updated club description for homework";
 }
