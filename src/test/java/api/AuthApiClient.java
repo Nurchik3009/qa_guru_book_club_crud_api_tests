@@ -17,6 +17,7 @@ import static specs.logout.LogoutSpec.successfulLogoutResponseSpec;
 
 public class AuthApiClient {
 
+    @Step("Авторизация пользователя POST /auth/token/")
     public SuccessfulLoginResponseModel login(LoginBodyModel loginBody) {
         return given(loginRequestSpec)
                 .body(loginBody)
@@ -28,7 +29,7 @@ public class AuthApiClient {
                 .as(SuccessfulLoginResponseModel.class);
     }
 
-    @Step("Авторизация и получение токена")
+    @Step("Авторизация и получение refresh-токена")
     public String loginAndGetRefreshToken(LoginBodyModel loginBody) {
         return given(loginRequestSpec)
                 .body(loginBody)
@@ -40,6 +41,7 @@ public class AuthApiClient {
                 .path("refresh");
     }
 
+    @Step("Авторизация с неверными учетными данными")
     public WrongCredentialsLoginResponseModel loginWrongCredentials(LoginBodyModel loginBody) {
         return given(loginRequestSpec)
                 .body(loginBody)
@@ -51,7 +53,7 @@ public class AuthApiClient {
                 .as(WrongCredentialsLoginResponseModel.class);
     }
 
-    @Step("Отправка запроса logout")
+    @Step("Отправка запроса logout POST /auth/logout/")
     public void logout(LogoutBodyModel logoutBody) {
         given(logoutRequestSpec)
                 .body(logoutBody)
@@ -73,6 +75,7 @@ public class AuthApiClient {
                 .response();
     }
 
+    @Step("Авторизация с произвольной спецификацией")
     public Response loginWithSpec(LoginBodyModel loginBody, ResponseSpecification spec) {
         return given(loginRequestSpec)
                 .body(loginBody)
@@ -93,6 +96,6 @@ public class AuthApiClient {
                 .then()
                 .spec(successfulLoginResponseSpec)
                 .extract()
-                .path("access"); // Извлекаем именно access-токен
+                .path("access");
     }
 }

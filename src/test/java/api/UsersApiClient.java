@@ -16,6 +16,7 @@ import static specs.user.UserSpec.userResponse200Spec;
 
 public class UsersApiClient {
 
+    @Step("Регистрация нового пользователя POST /users/register/")
     public SuccessfulRegistrationResponseModel register(RegistrationBodyModel body) {
         return given(registrationRequestSpec)
                 .body(body)
@@ -27,6 +28,7 @@ public class UsersApiClient {
                 .as(SuccessfulRegistrationResponseModel.class);
     }
 
+    @Step("Попытка регистрации существующего пользователя POST /users/register/")
     public ExistingUserResponseModel registerExistingUser(RegistrationBodyModel body) {
         return given(registrationRequestSpec)
                 .body(body)
@@ -38,6 +40,7 @@ public class UsersApiClient {
                 .as(ExistingUserResponseModel.class);
     }
 
+    @Step("Регистрация пользователя с произвольной спецификацией POST /users/register/")
     public Response registerWithSpec(RegistrationBodyModel body, ResponseSpecification spec) {
         return given(registrationRequestSpec)
                 .body(body)
@@ -48,20 +51,21 @@ public class UsersApiClient {
                 .extract()
                 .response();
     }
-    @Step("Обновление данных пользователя")
+
+    @Step("Обновление данных пользователя PATCH /users/me/")
     public UserResponseModel updateUser(String token, UpdateUserBodyModel body) {
         return given(userRequestSpec)
                 .header("Authorization", "Bearer " + token)
                 .body(body)
                 .when()
-                .patch("/users/me/") // или /users/profile/ в зависимости от API
+                .patch("/users/me/")
                 .then()
                 .spec(userResponse200Spec)
                 .extract()
                 .as(UserResponseModel.class);
     }
 
-    @Step("Обновление данных пользователя со спецификацией")
+    @Step("Обновление данных пользователя со спецификацией PATCH /users/me/")
     public Response updateUserWithSpec(String token, UpdateUserBodyModel body, ResponseSpecification spec) {
         var request = given(userRequestSpec).body(body);
         if (token != null && !token.isEmpty()) {
