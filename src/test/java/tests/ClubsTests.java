@@ -26,10 +26,8 @@ public class ClubsTests extends TestBase {
 
     @BeforeEach
     public void auth() {
-        accessToken = step("Получить access-токен для авторизации", () -> {
-            LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_PASSWORD);
-            return api.auth.loginAndGetAccessToken(loginData);
-        });
+        LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_PASSWORD);
+        accessToken = api.auth.loginAndGetAccessToken(loginData);
     }
 
     private ClubBodyModel uniqueClubBody() {
@@ -46,9 +44,7 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Read: список клубов возвращает 200 и корректную структуру")
     public void getClubsReturns200AndValidStructure() {
-        ClubsListResponseModel response = step("Отправить GET запрос на список клубов", () ->
-                api.clubs.getClubs()
-        );
+        ClubsListResponseModel response = api.clubs.getClubs();
 
         step("Проверить пагинацию и обязательные поля клубов на странице", () -> {
             assertThat(response).isNotNull();
@@ -74,14 +70,10 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Read: получение клуба по id возвращает тот же клуб, что и в списке")
     public void getClubByIdReturnsSameClubAsInList() {
-        ClubsListResponseModel listResponse = step("Получить список клубов", () ->
-                api.clubs.getClubs()
-        );
+        ClubsListResponseModel listResponse = api.clubs.getClubs();
         ClubModel clubFromList = listResponse.results().get(0);
 
-        ClubModel clubById = step("Получить клуб по id из списка", () ->
-                api.clubs.getClub(clubFromList.id())
-        );
+        ClubModel clubById = api.clubs.getClub(clubFromList.id());
 
         step("Проверить, что данные клуба совпадают", () -> {
             assertThat(clubById.id()).isEqualTo(clubFromList.id());
@@ -94,9 +86,7 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Read: получение несуществующего клуба (404 Not Found)")
     public void getNonExistentClubReturns404() {
-        var response = step("Отправить GET запрос с несуществующим id клуба", () ->
-                api.clubs.getClubWithSpec(NON_EXISTENT_CLUB_ID, clubsResponse404Spec)
-        );
+        var response = api.clubs.getClubWithSpec(NON_EXISTENT_CLUB_ID, clubsResponse404Spec);
 
         step("Проверить сообщение об ошибке 404 Not Found", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(NOT_FOUND_ERROR)
@@ -106,11 +96,9 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Create: успешное создание клуба (201 Created)")
     public void createClubReturns201AndPersistsData() {
-        ClubBodyModel clubData = step("Подготовить данные нового клуба", this::uniqueClubBody);
+        ClubBodyModel clubData = uniqueClubBody();
 
-        ClubModel created = step("Отправить POST запрос на создание клуба", () ->
-                api.clubs.createClub(accessToken, clubData)
-        );
+        ClubModel created = api.clubs.createClub(accessToken, clubData);
 
         step("Проверить, что клуб создан с переданными данными", () -> {
             assertThat(created.id()).isPositive();
@@ -123,19 +111,15 @@ public class ClubsTests extends TestBase {
             assertThat(created.members()).contains(created.owner());
         });
 
-        step("Удалить созданный клуб после проверки", () ->
-                api.clubs.deleteClub(accessToken, created.id())
-        );
+        api.clubs.deleteClub(accessToken, created.id());
     }
 
     @Test
     @DisplayName("Create: создание клуба без токена (401 Unauthorized)")
     public void createClubWithoutTokenReturns401() {
-        ClubBodyModel clubData = step("Подготовить данные нового клуба", this::uniqueClubBody);
+        ClubBodyModel clubData = uniqueClubBody();
 
-        var response = step("Отправить POST запрос на создание клуба без токена", () ->
-                api.clubs.createClubWithSpec(EMPTY_STRING, clubData, clubsResponse401Spec)
-        );
+        var response = api.clubs.createClubWithSpec(EMPTY_STRING, clubData, clubsResponse401Spec);
 
         step("Проверить сообщение об ошибке авторизации (401 Unauthorized)", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(UNAUTHORIZED_ERROR)
@@ -145,20 +129,16 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Create: создание клуба с пустым названием (400 Bad Request)")
     public void createClubWithEmptyTitleReturns400() {
-        ClubBodyModel clubData = step("Подготовить данные клуба с пустым названием", () -> {
-            ClubBodyModel valid = uniqueClubBody();
-            return new ClubBodyModel(
-                    EMPTY_STRING,
-                    valid.bookAuthors(),
-                    valid.publicationYear(),
-                    valid.description(),
-                    valid.telegramChatLink()
-            );
-        });
-
-        var response = step("Отправить POST запрос с пустым bookTitle", () ->
-                api.clubs.createClubWithSpec(accessToken, clubData, clubsResponse400Spec)
+        ClubBodyModel valid = uniqueClubBody();
+        ClubBodyModel clubData = new ClubBodyModel(
+                EMPTY_STRING,
+                valid.bookAuthors(),
+                valid.publicationYear(),
+                valid.description(),
+                valid.telegramChatLink()
         );
+
+        var response = api.clubs.createClubWithSpec(accessToken, clubData, clubsResponse400Spec);
 
         step("Проверить валидационную ошибку для поля bookTitle (400)", () ->
                 assertThat(response.path("bookTitle[0]").toString()).isEqualTo(FIELD_REQUIRED_ERROR)
@@ -168,20 +148,16 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Create: создание клуба с невалидной ссылкой Telegram (400 Bad Request)")
     public void createClubWithInvalidTelegramLinkReturns400() {
-        ClubBodyModel clubData = step("Подготовить данные клуба с невалидной ссылкой", () -> {
-            ClubBodyModel valid = uniqueClubBody();
-            return new ClubBodyModel(
-                    valid.bookTitle(),
-                    valid.bookAuthors(),
-                    valid.publicationYear(),
-                    valid.description(),
-                    INVALID_TELEGRAM_LINK
-            );
-        });
-
-        var response = step("Отправить POST запрос с невалидным telegramChatLink", () ->
-                api.clubs.createClubWithSpec(accessToken, clubData, clubsResponse400Spec)
+        ClubBodyModel valid = uniqueClubBody();
+        ClubBodyModel clubData = new ClubBodyModel(
+                valid.bookTitle(),
+                valid.bookAuthors(),
+                valid.publicationYear(),
+                valid.description(),
+                INVALID_TELEGRAM_LINK
         );
+
+        var response = api.clubs.createClubWithSpec(accessToken, clubData, clubsResponse400Spec);
 
         step("Проверить валидационную ошибку URL (400)", () ->
                 assertThat(response.path("telegramChatLink[0]").toString()).isEqualTo(INVALID_URL_ERROR)
@@ -191,24 +167,18 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Update: успешное полное обновление клуба PUT (200 OK)")
     public void updateClubPutReturns200AndNewData() {
-        ClubBodyModel createData = step("Подготовить данные для создания клуба", this::uniqueClubBody);
-        ClubModel created = step("Создать клуб для обновления", () ->
-                api.clubs.createClub(accessToken, createData)
+        ClubBodyModel createData = uniqueClubBody();
+        ClubModel created = api.clubs.createClub(accessToken, createData);
+
+        ClubBodyModel updateData = new ClubBodyModel(
+                createData.bookTitle() + " Updated",
+                "Updated Author",
+                2025,
+                UPDATED_CLUB_DESCRIPTION,
+                createData.telegramChatLink()
         );
 
-        ClubBodyModel updateData = step("Подготовить новые данные клуба", () ->
-                new ClubBodyModel(
-                        createData.bookTitle() + " Updated",
-                        "Updated Author",
-                        2025,
-                        UPDATED_CLUB_DESCRIPTION,
-                        createData.telegramChatLink()
-                )
-        );
-
-        ClubModel updated = step("Отправить PUT запрос на обновление клуба", () ->
-                api.clubs.updateClub(accessToken, created.id(), updateData)
-        );
+        ClubModel updated = api.clubs.updateClub(accessToken, created.id(), updateData);
 
         step("Проверить, что данные клуба обновились", () -> {
             assertThat(updated.id()).isEqualTo(created.id());
@@ -218,22 +188,16 @@ public class ClubsTests extends TestBase {
             assertThat(updated.description()).isEqualTo(updateData.description());
         });
 
-        step("Удалить клуб после проверки", () ->
-                api.clubs.deleteClub(accessToken, created.id())
-        );
+        api.clubs.deleteClub(accessToken, created.id());
     }
 
     @Test
     @DisplayName("Update: успешное частичное обновление клуба PATCH (200 OK)")
     public void patchClubReturns200AndNewDescription() {
-        ClubBodyModel createData = step("Подготовить данные для создания клуба", this::uniqueClubBody);
-        ClubModel created = step("Создать клуб для частичного обновления", () ->
-                api.clubs.createClub(accessToken, createData)
-        );
+        ClubBodyModel createData = uniqueClubBody();
+        ClubModel created = api.clubs.createClub(accessToken, createData);
 
-        ClubModel patched = step("Отправить PATCH запрос с новым description", () ->
-                api.clubs.patchClub(accessToken, created.id(), new ClubPatchBodyModel(UPDATED_CLUB_DESCRIPTION))
-        );
+        ClubModel patched = api.clubs.patchClub(accessToken, created.id(), new ClubPatchBodyModel(UPDATED_CLUB_DESCRIPTION));
 
         step("Проверить, что описание обновилось, а остальные поля не изменились", () -> {
             assertThat(patched.id()).isEqualTo(created.id());
@@ -243,19 +207,15 @@ public class ClubsTests extends TestBase {
             assertThat(patched.publicationYear()).isEqualTo(created.publicationYear());
         });
 
-        step("Удалить клуб после проверки", () ->
-                api.clubs.deleteClub(accessToken, created.id())
-        );
+        api.clubs.deleteClub(accessToken, created.id());
     }
 
     @Test
     @DisplayName("Update: обновление клуба без токена (401 Unauthorized)")
     public void updateClubWithoutTokenReturns401() {
-        ClubBodyModel clubData = step("Подготовить данные клуба", this::uniqueClubBody);
+        ClubBodyModel clubData = uniqueClubBody();
 
-        var response = step("Отправить PUT запрос без токена", () ->
-                api.clubs.updateClubWithSpec(EMPTY_STRING, 1, clubData, clubsResponse401Spec)
-        );
+        var response = api.clubs.updateClubWithSpec(EMPTY_STRING, 1, clubData, clubsResponse401Spec);
 
         step("Проверить сообщение об ошибке авторизации (401 Unauthorized)", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(UNAUTHORIZED_ERROR)
@@ -265,18 +225,12 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Delete: успешное удаление клуба (204) и последующий 404 при чтении")
     public void deleteClubReturns204AndThenNotFound() {
-        ClubBodyModel clubData = step("Подготовить данные для создания клуба", this::uniqueClubBody);
-        ClubModel created = step("Создать клуб для удаления", () ->
-                api.clubs.createClub(accessToken, clubData)
-        );
+        ClubBodyModel clubData = uniqueClubBody();
+        ClubModel created = api.clubs.createClub(accessToken, clubData);
 
-        step("Отправить DELETE запрос на удаление клуба", () ->
-                api.clubs.deleteClub(accessToken, created.id())
-        );
+        api.clubs.deleteClub(accessToken, created.id());
 
-        var response = step("Повторно запросить удалённый клуб", () ->
-                api.clubs.getClubWithSpec(created.id(), clubsResponse404Spec)
-        );
+        var response = api.clubs.getClubWithSpec(created.id(), clubsResponse404Spec);
 
         step("Проверить, что клуб больше не найден (404)", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(NOT_FOUND_ERROR)
@@ -286,9 +240,7 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Delete: удаление клуба без токена (401 Unauthorized)")
     public void deleteClubWithoutTokenReturns401() {
-        var response = step("Отправить DELETE запрос без токена", () ->
-                api.clubs.deleteClubWithSpec(EMPTY_STRING, 1, clubsResponse401Spec)
-        );
+        var response = api.clubs.deleteClubWithSpec(EMPTY_STRING, 1, clubsResponse401Spec);
 
         step("Проверить сообщение об ошибке авторизации (401 Unauthorized)", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(UNAUTHORIZED_ERROR)
@@ -298,9 +250,7 @@ public class ClubsTests extends TestBase {
     @Test
     @DisplayName("Delete: удаление несуществующего клуба (404 Not Found)")
     public void deleteNonExistentClubReturns404() {
-        var response = step("Отправить DELETE запрос с несуществующим id клуба", () ->
-                api.clubs.deleteClubWithSpec(accessToken, NON_EXISTENT_CLUB_ID, clubsResponse404Spec)
-        );
+        var response = api.clubs.deleteClubWithSpec(accessToken, NON_EXISTENT_CLUB_ID, clubsResponse404Spec);
 
         step("Проверить сообщение об ошибке 404 Not Found", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(NOT_FOUND_ERROR)

@@ -23,22 +23,16 @@ public class RegistrationTests extends TestBase {
 
     @BeforeEach
     public void prepareTestData() {
-        step("Сгенерировать уникальные логин и пароль для теста", () -> {
-            username = "user_" + System.currentTimeMillis();
-            password = "pass_" + System.currentTimeMillis();
-        });
+        username = "user_" + System.currentTimeMillis();
+        password = "pass_" + System.currentTimeMillis();
     }
 
     @Test
     @DisplayName("Позитивный: Успешная регистрация нового пользователя")
     public void successfulRegistrationTest() {
-        RegistrationBodyModel registrationData = step("Подготовить данные для нового пользователя", () ->
-                new RegistrationBodyModel(username, password)
-        );
+        RegistrationBodyModel registrationData = new RegistrationBodyModel(username, password);
 
-        SuccessfulRegistrationResponseModel registrationResponse = step("Отправить POST запрос на регистрацию", () ->
-                api.users.register(registrationData)
-        );
+        SuccessfulRegistrationResponseModel registrationResponse = api.users.register(registrationData);
 
         step("Проверить корректность структуры и значений ответа успешной регистрации", () -> {
             assertThat(registrationResponse.id()).isGreaterThan(0);
@@ -53,18 +47,15 @@ public class RegistrationTests extends TestBase {
     @Test
     @DisplayName("Негативный: Повторная регистрация существующего пользователя")
     public void existingUserWrongRegistrationTest() {
-        RegistrationBodyModel registrationData = step("Подготовить тестовые данные пользователя", () ->
-                new RegistrationBodyModel(username, password)
+        RegistrationBodyModel registrationData = new RegistrationBodyModel(username, password);
+
+        SuccessfulRegistrationResponseModel firstRegistrationResponse = api.users.register(registrationData);
+
+        step("Проверить успешность первичной регистрации", () ->
+                assertThat(firstRegistrationResponse.username()).isEqualTo(username)
         );
 
-        step("Зарегистрировать пользователя в первый раз", () -> {
-            SuccessfulRegistrationResponseModel firstRegistrationResponse = api.users.register(registrationData);
-            assertThat(firstRegistrationResponse.username()).isEqualTo(username);
-        });
-
-        ExistingUserResponseModel secondRegistrationResponse = step("Попытаться повторно зарегистрировать того же пользователя", () ->
-                api.users.registerExistingUser(registrationData)
-        );
+        ExistingUserResponseModel secondRegistrationResponse = api.users.registerExistingUser(registrationData);
 
         step("Проверить сообщение об ошибке существования пользователя", () -> {
             String expectedError = REGISTRATION_EXISTING_USER_ERROR;
@@ -76,13 +67,9 @@ public class RegistrationTests extends TestBase {
     @Test
     @DisplayName("Негативный: Регистрация без пароля (400 Bad Request)")
     public void registrationWithoutPasswordTest() {
-        RegistrationBodyModel registrationData = step("Подготовить данные без пароля", () ->
-                new RegistrationBodyModel(username, EMPTY_STRING)
-        );
+        RegistrationBodyModel registrationData = new RegistrationBodyModel(username, EMPTY_STRING);
 
-        var response = step("Отправить POST запрос на регистрацию с пустым паролем", () ->
-                api.users.registerWithSpec(registrationData, registrationResponse400Spec)
-        );
+        var response = api.users.registerWithSpec(registrationData, registrationResponse400Spec);
 
         step("Проверить наличие ошибки обязательности поля password (400 Bad Request)", () ->
                 assertThat(response.path("password[0]").toString()).isEqualTo(FIELD_REQUIRED_ERROR)
@@ -92,13 +79,9 @@ public class RegistrationTests extends TestBase {
     @Test
     @DisplayName("Негативный: Регистрация без логина (400 Bad Request)")
     public void registrationWithoutUsernameTest() {
-        RegistrationBodyModel registrationData = step("Подготовить данные без логина", () ->
-                new RegistrationBodyModel(EMPTY_STRING, password)
-        );
+        RegistrationBodyModel registrationData = new RegistrationBodyModel(EMPTY_STRING, password);
 
-        var response = step("Отправить POST запрос на регистрацию с пустым логином", () ->
-                api.users.registerWithSpec(registrationData, registrationResponse400Spec)
-        );
+        var response = api.users.registerWithSpec(registrationData, registrationResponse400Spec);
 
         step("Проверить наличие ошибки обязательности поля username (400 Bad Request)", () ->
                 assertThat(response.path("username[0]").toString()).isEqualTo(FIELD_REQUIRED_ERROR)

@@ -20,13 +20,9 @@ public class LoginTests extends TestBase {
     @Test
     @DisplayName("Позитивный: Успешная авторизация (200 OK)")
     public void successfulLoginTest() {
-        LoginBodyModel loginData = step("Подготовить данные для успешного входа", () ->
-                new LoginBodyModel(LOGIN_USERNAME, LOGIN_PASSWORD)
-        );
+        LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_PASSWORD);
 
-        SuccessfulLoginResponseModel loginResponse = step("Отправить POST запрос на авторизацию", () ->
-                api.auth.login(loginData)
-        );
+        SuccessfulLoginResponseModel loginResponse = api.auth.login(loginData);
 
         step("Проверить, что префиксы токенов корректны и токены не совпадают", () -> {
             String actualAccess = loginResponse.access();
@@ -40,13 +36,9 @@ public class LoginTests extends TestBase {
     @Test
     @DisplayName("Негативный: Авторизация с неверными учетными данными (401 Unauthorized)")
     public void wrongCredentialsLoginTest() {
-        LoginBodyModel loginData = step("Подготовить данные с неверным паролем", () ->
-                new LoginBodyModel(LOGIN_USERNAME, LOGIN_WRONG_PASSWORD)
-        );
+        LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_WRONG_PASSWORD);
 
-        var response = step("Отправить POST запрос с неверными данными", () ->
-                api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec)
-        );
+        var response = api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec);
 
         step("Проверить сообщение об ошибке 401 Unauthorized", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(LOGIN_WRONG_CREDENTIALS_ERROR)
@@ -56,13 +48,9 @@ public class LoginTests extends TestBase {
     @Test
     @DisplayName("Негативный: Авторизация с неверным паролем (401 Unauthorized)")
     public void loginWithInvalidPasswordTest() {
-        LoginBodyModel loginData = step("Подготовить данные с неверным паролем", () ->
-                new LoginBodyModel(LOGIN_USERNAME, LOGIN_WRONG_PASSWORD)
-        );
+        LoginBodyModel loginData = new LoginBodyModel(LOGIN_USERNAME, LOGIN_WRONG_PASSWORD);
 
-        var response = step("Отправить POST запрос с неверным паролем", () ->
-                api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec)
-        );
+        var response = api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec);
 
         step("Проверить сообщение об ошибке 401 Unauthorized", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(LOGIN_WRONG_CREDENTIALS_ERROR)
@@ -72,13 +60,9 @@ public class LoginTests extends TestBase {
     @Test
     @DisplayName("Негативный: Авторизация с несуществующим пользователем (401 Unauthorized)")
     public void loginWithNonExistentUserTest() {
-        LoginBodyModel loginData = step("Подготовить данные с не существующим логином", () ->
-                new LoginBodyModel(LOGIN_WRONG_USERNAME, LOGIN_PASSWORD)
-        );
+        LoginBodyModel loginData = new LoginBodyModel(LOGIN_WRONG_USERNAME, LOGIN_PASSWORD);
 
-        var response = step("Отправить POST запрос с несуществующим пользователем", () ->
-                api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec)
-        );
+        var response = api.auth.loginWithSpec(loginData, wrongCredentialsLoginResponseSpec);
 
         step("Проверить сообщение об ошибке 401 Unauthorized", () ->
                 assertThat(response.path("detail").toString()).isEqualTo(LOGIN_WRONG_CREDENTIALS_ERROR)
@@ -88,13 +72,9 @@ public class LoginTests extends TestBase {
     @Test
     @DisplayName("Негативный: Авторизация с пустыми полями (400 Bad Request)")
     public void loginWithEmptyCredentialsTest() {
-        LoginBodyModel loginData = step("Подготовить пустые данные авторизации", () ->
-                new LoginBodyModel(EMPTY_STRING, EMPTY_STRING)
-        );
+        LoginBodyModel loginData = new LoginBodyModel(EMPTY_STRING, EMPTY_STRING);
 
-        var response = step("Отправить POST запрос с пустыми полями", () ->
-                api.auth.loginWithSpec(loginData, loginResponse400Spec)
-        );
+        var response = api.auth.loginWithSpec(loginData, loginResponse400Spec);
 
         step("Проверить валидационные ошибки для полей username и password (400)", () -> {
             assertThat(response.path("username[0]").toString()).isEqualTo(FIELD_REQUIRED_ERROR);
